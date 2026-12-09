@@ -42,9 +42,8 @@ export function Card({
  * Фотография товара или работы.
  *
  * Пока изображения нет — показывает заглушку с тем же соотношением сторон,
- * поэтому сетка не «прыгает» при появлении реальных фото. Загрузка через
- * next/image с явным `sizes`: браузер скачивает вариант под свою ширину,
- * а не полноразмерный файл.
+ * поэтому сетка не «прыгает» при появлении реальных фото. По умолчанию
+ * next/image подбирает вариант по `sizes`.
  */
 export function Picture({
   storageKey,
@@ -52,6 +51,7 @@ export function Picture({
   ratio = "4/5",
   sizes = "(min-width: 768px) 25vw, 50vw",
   priority = false,
+  unoptimized = false,
   className = "",
   placeholderLabel,
 }: {
@@ -60,6 +60,7 @@ export function Picture({
   ratio?: "4/5" | "1/1" | "16/9" | "3/2";
   sizes?: string;
   priority?: boolean;
+  unoptimized?: boolean;
   className?: string;
   /** Подпись заглушки без фото — название товара серым по центру (макет каталога) */
   placeholderLabel?: string;
@@ -81,6 +82,7 @@ export function Picture({
         sizes={sizes}
         quality={90}
         priority={priority}
+        unoptimized={unoptimized}
         className="object-cover"
       />
     </div>

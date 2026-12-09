@@ -135,11 +135,7 @@ export function FillingsSection({
             tabIndex={index === 6 ? -1 : undefined}
             className="outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
-            <FillingCard
-              filling={filling}
-              onOpen={() => setSelected(filling)}
-              priority={index < 4}
-            />
+            <FillingCard filling={filling} onOpen={() => setSelected(filling)} />
           </li>
         ))}
         {tastingSet ? (

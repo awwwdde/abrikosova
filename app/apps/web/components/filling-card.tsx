@@ -69,23 +69,14 @@ export function FillingPhoto({
  * Карточка сетки «Начинки» по кадру custom-cakes.png: фото 1:1, название Forum,
  * короткое описание и метки состава («СНИЖЕННЫЙ САХАР»).
  */
-export function FillingCard({
-  filling,
-  onOpen,
-  priority = false,
-}: {
-  filling: CakeFilling;
-  onOpen: () => void;
-  priority?: boolean;
-}) {
+export function FillingCard({ filling, onOpen }: { filling: CakeFilling; onOpen: () => void }) {
   return (
     <article className="group relative flex h-full flex-col">
       <Picture
         storageKey={filling.image_key}
         alt={filling.name}
         ratio="1/1"
-        sizes="(min-width: 1280px) 336px, (min-width: 640px) 45vw, 92vw"
-        priority={priority}
+        unoptimized
         placeholderLabel={filling.name}
       />
       <h3 className="mt-[14px] font-display text-[22px] leading-[30px] text-ink">
