@@ -159,6 +159,7 @@ export default async function HomePage() {
                   weightGrams={work.weight_grams}
                   guests={work.guests}
                   orderHref={`/custom-cakes?like=${work.id}`}
+                  sizes="(min-width: 640px) 456px, 85vw"
                 />
               )),
               <EndTile key="all-works" href="/gallery" total={works.total} />,

@@ -225,6 +225,9 @@ export function productJsonLd(product: ProductDetail): Thing {
     .filter((url): url is string => Boolean(url))
     .map(absoluteUrl);
   const url = absoluteUrl(`/product/${product.slug}`);
+  const prices = product.variants.flatMap((variant) =>
+    variant.price === null ? [] : [Number(variant.price)],
+  );
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -236,12 +239,16 @@ export function productJsonLd(product: ProductDetail): Thing {
     category: product.subcategory.name,
     brand: { "@type": "Brand", name: SITE_NAME },
     // Несколько весов с разной ценой — AggregateOffer с диапазоном (005a)
-    offers: {
-      ...offerPrice(product.variants.map((variant) => Number(variant.price))),
-      url,
-      priceCurrency: "RUB",
-      availability: AVAILABILITY[availabilityOf(product)],
-      seller: { "@id": `${SITE_URL}/#bakery` },
-    },
+    ...(prices.length
+      ? {
+          offers: {
+            ...offerPrice(prices),
+            url,
+            priceCurrency: "RUB",
+            availability: AVAILABILITY[availabilityOf(product)],
+            seller: { "@id": `${SITE_URL}/#bakery` },
+          },
+        }
+      : {}),
   };
 }

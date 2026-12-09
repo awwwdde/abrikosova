@@ -95,7 +95,7 @@ export default async function CustomCakesPage({ searchParams }: { searchParams: 
   const [list, info, fillings, estimate, contacts] = await Promise.all([
     safeGet<CustomCakeList>(href(occasion), emptyList),
     safeGet<CustomCakesInfo | null>("/custom-cakes/info", null),
-    safeGet<CakeFilling[]>("/custom-cakes/fillings", []),
+    safeGet<CakeFilling[]>("/custom-cakes/fillings?include_unavailable=true", []),
     safeGet<CakeEstimate | null>(`/custom-cakes/estimate?guests=${CALCULATOR_GUESTS}`, null),
     safeGet<ContactsPage | null>("/pages/contacts", null),
   ]);

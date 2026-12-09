@@ -274,9 +274,6 @@
   .home-page [aria-labelledby="author-title"] img {
     object-position: center 7.3%;
   }
-  .home-page [aria-labelledby="fillings-title"] img {
-    object-fit: fill;
-  }
   .home-page [aria-labelledby="author-title"] blockquote {
     font-size: 28px;
     line-height: 36px;
@@ -649,13 +646,5 @@
   .home-page [aria-labelledby="faq-title"] > div:first-child > div:last-child,
   .home-page [aria-labelledby="faq-title"] > div:first-child a {
     width: 100%;
-  }
-}
-
-@media (width < 1280px) {
-  /* В узких кадрах интерьер растянут до прямоугольника кадра, без обрезки
-   * по бокам. Сохраняем всю витрину: проверено сравнением исходных пикселей. */
-  .home-page [aria-labelledby="bakery-title"] img {
-    object-fit: fill;
   }
 }

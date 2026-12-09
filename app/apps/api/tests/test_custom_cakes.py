@@ -476,7 +476,7 @@ async def test_retention_deletes_email_and_sample_files(stored) -> None:
     assert sorted(deleted) == ["references/one.webp", "references/two.webp"]
 
 
-async def test_filling_has_dietary_and_short_description(client) -> None:
+async def test_filling_card_uses_current_admin_fields(client) -> None:
     async with SessionLocal() as session:
         filling = Filling(
             name=f"Тест {uuid.uuid4().hex[:6]}",
@@ -484,7 +484,7 @@ async def test_filling_has_dietary_and_short_description(client) -> None:
             short_description="Тонкие коржи на сгущёнке",
             dietary=["low_sugar"],
             image_key="fillings/x.webp",
-            price_per_kg=Decimal("2200"),
+            price_per_kg=Decimal("2200.50"),
             order=-100,
         )
         session.add(filling)
@@ -494,7 +494,22 @@ async def test_filling_has_dietary_and_short_description(client) -> None:
         items = (await client.get("/api/v1/custom-cakes/fillings")).json()
         item = next(i for i in items if i["id"] == filling_id)
         assert item["short_description"] == "Тонкие коржи на сгущёнке"
+        assert item["description"] == "Тонкие коржи на сгущёнке и лёгкий сливочный крем"
         assert item["dietary_labels"] == ["Сниженный сахар"]
+        assert item["price_per_kg"] == "2200.50"
+        assert item["is_available"] is True
+
+        async with SessionLocal() as session:
+            filling = await session.get(Filling, filling_id)
+            assert filling is not None
+            filling.is_available = False
+            await session.commit()
+
+        items = (await client.get("/api/v1/custom-cakes/fillings")).json()
+        assert all(i["id"] != filling_id for i in items)
+        storefront = await client.get("/api/v1/custom-cakes/fillings?include_unavailable=true")
+        unavailable = next(i for i in storefront.json() if i["id"] == filling_id)
+        assert unavailable["is_available"] is False
     finally:
         async with SessionLocal() as session:
             await session.execute(delete(Filling).where(Filling.id == filling_id))

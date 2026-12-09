@@ -309,7 +309,7 @@ def _to_list_item(product: Product) -> ProductListItem:
         id=product.id,
         name=product.name,
         slug=product.slug,
-        price_from=min(v.price for v in variants),
+        price_from=product.price_from,
         has_variants=len(variants) > 1,
         variants=[VariantShort.model_validate(v) for v in variants],
         is_available=product.is_available,
@@ -348,9 +348,9 @@ def _order_by(sort: str | None) -> tuple[Any, ...]:
     """Вторичный ключ по id обязателен: без него товары с одинаковой ценой
     могли бы «переезжать» между страницами при пагинации."""
     if sort == "price_asc":
-        return (price_from_column().asc(), Product.id.asc())
+        return (price_from_column().asc().nulls_last(), Product.id.asc())
     if sort == "price_desc":
-        return (price_from_column().desc(), Product.id.asc())
+        return (price_from_column().desc().nulls_last(), Product.id.asc())
     if sort == "new":
         return (Product.created_at.desc(), Product.id.desc())
     # today_first — по умолчанию: сначала то, что можно забрать сегодня,
@@ -391,7 +391,7 @@ async def list_upsell(
             Product.is_active.is_(True),
             Product.is_available.is_(True),
             Product.effective_lead_time_days == 0,
-            _has_active_variant(),
+            _has_active_variant(ProductVariant.price.is_not(None)),
             Product.id.not_in(cart_product_ids),
         )
         .options(*_list_options())
@@ -555,11 +555,12 @@ async def get_product_detail(session: AsyncSession, slug: str) -> ProductDetail 
 
     settings = await bakery_settings.load(session)
     variants = _active_variants(product)
+    price_from = product.price_from
     # Окно — та же функция, что проверяет дату в заказе: карточка не обещает
     # того, что потом не примет оформление
     nearest = (
         slots.nearest_slot([product.effective_lead_time_days], settings.slot_cutoff_minutes)
-        if product.is_available
+        if product.is_available and price_from is not None
         else None
     )
 
@@ -568,7 +569,7 @@ async def get_product_detail(session: AsyncSession, slug: str) -> ProductDetail 
         name=product.name,
         slug=product.slug,
         subtitle=product.subtitle,
-        price_from=min(v.price for v in variants),
+        price_from=price_from,
         has_variants=len(variants) > 1,
         variants=[VariantOut.model_validate(v) for v in variants],
         allows_inscription=product.allows_inscription,

@@ -24,6 +24,7 @@ from app.schemas.shop import (
     OrderOut,
 )
 from app.services import delivery, slots
+from app.services.cart import is_sellable
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ async def create_order(
     inscription_price = Decimal(settings.inscription_price).quantize(Decimal("0.01"))
     # В порядке строк корзины (по id): в заказе и письме позиции идут так же, как в корзине
     lines = sorted(
-        (item for item in cart.items if item.variant.is_active and item.variant.product.is_active),
+        (item for item in cart.items if is_sellable(item.variant)),
         key=lambda item: item.id,
     )
     if not lines:
@@ -139,6 +140,8 @@ async def create_order(
     total = Decimal("0")
     for item in lines:
         variant = item.variant
+        price = variant.price
+        assert price is not None
         # Снапшоты цены, названия и подписи варианта: заказ не должен
         # «переоцениваться» и переименовываться при правках каталога
         order_item = OrderItem(
@@ -147,7 +150,7 @@ async def create_order(
             product_name=variant.product.name,
             variant_label=variant.label,
             quantity=item.quantity,
-            price=variant.price,
+            price=price,
             inscription_text=item.inscription_text,
             inscription_price=inscription_price if item.inscription_text is not None else None,
         )

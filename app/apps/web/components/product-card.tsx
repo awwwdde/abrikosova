@@ -52,6 +52,7 @@ export function ProductCard({
   const inCart =
     forceState === "in-cart" || Boolean(cart?.items.some((item) => item.product_id === product.id));
   const hovered = forceState === "hover";
+  const hasPrice = product.price_from !== null;
   const readyIn = formatReadyIn(product.lead_time_days);
   const href = `/product/${product.slug}`;
   const variant = product.variants[0];
@@ -59,7 +60,7 @@ export function ProductCard({
   const parts = cardMetaParts(product, meta);
 
   async function handleAdd() {
-    if (!variant) return;
+    if (!variant || variant.price === null) return;
     setBusy(true);
     try {
       await addItem(variant.id);
@@ -133,7 +134,7 @@ export function ProductCard({
             {inCart ? <span className="text-xs font-light text-accent">В корзине</span> : null}
           </div>
 
-          {readyIn ? (
+          {!hasPrice ? null : readyIn ? (
             <span className="text-right text-caps font-medium tracking-ready text-ink-subtle uppercase max-sm:text-2xs">
               {typograf(readyIn)}
             </span>

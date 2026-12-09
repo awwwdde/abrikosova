@@ -42,7 +42,7 @@ export function ReadyToday({
       }
     >
       {items.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} sizes="(min-width: 640px) 336px, 78vw" />
       ))}
     </Carousel>
   );

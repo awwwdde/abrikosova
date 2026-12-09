@@ -33,6 +33,7 @@ export function Author({ author }: { author: AuthorBlock }) {
               alt={author.name}
               fill
               sizes="(min-width: 640px) 600px, 100vw"
+              quality={90}
               className="object-cover"
             />
           ) : null}

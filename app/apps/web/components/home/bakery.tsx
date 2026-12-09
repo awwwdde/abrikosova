@@ -51,7 +51,8 @@ export function Bakery({ contacts }: { contacts: ContactsPage }) {
             src={interior}
             alt="Зал кондитерской на Гжатской: витрина с десертами и барная стойка"
             fill
-            sizes="100vw"
+            sizes="(min-width: 1024px) max(100vw, 1512px), (min-width: 640px) max(100vw, 1040px), max(100vw, 690px)"
+            quality={90}
             className="object-cover"
           />
         ) : null}

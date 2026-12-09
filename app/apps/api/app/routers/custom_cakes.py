@@ -261,15 +261,20 @@ def _filling(filling: Filling) -> FillingCardOut:
         image_key=filling.image_key,
         dietary=filling.dietary,
         dietary_labels=[DIETARY_LABELS[tag] for tag in filling.dietary],
+        price_per_kg=filling.price_per_kg,
+        is_available=filling.is_available,
     )
 
 
 @router.get("/fillings", response_model=list[FillingCardOut])
-async def list_fillings(session: SessionDep) -> list[FillingCardOut]:
-    """Все начинки — для «Показать все начинки» и select в окне заявки."""
-    fillings = await session.scalars(
-        select(Filling).where(Filling.is_available.is_(True)).order_by(Filling.order, Filling.id)
-    )
+async def list_fillings(
+    session: SessionDep, include_unavailable: bool = False
+) -> list[FillingCardOut]:
+    """В заявке доступны начинки в наличии, витрина запрашивает также остальные."""
+    query = select(Filling).order_by(Filling.order, Filling.id)
+    if not include_unavailable:
+        query = query.where(Filling.is_available.is_(True))
+    fillings = await session.scalars(query)
     return [_filling(f) for f in fillings]
 
 

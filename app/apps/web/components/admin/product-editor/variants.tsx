@@ -120,7 +120,11 @@ export function ProductVariants({
                       <Input {...a11y} {...register(`variants.${index}.label`)} maxLength={50} />
                     )}
                   </Field>
-                  <Field label="Цена" error={fieldErrors?.price?.message}>
+                  <Field
+                    label="Цена"
+                    hint="Без суммы на сайте появится «Цена уточняется»"
+                    error={fieldErrors?.price?.message}
+                  >
                     {(a11y) => (
                       <Input
                         {...a11y}

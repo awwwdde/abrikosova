@@ -54,7 +54,7 @@ export function Upsell({
   if (!hasCake || items.length === 0) return null;
 
   async function add(product: ProductListItem) {
-    const variant = product.variants[0];
+    const variant = product.variants.find((item) => item.price !== null);
     if (!variant || inCart.has(product.id)) return;
     setBusy(product.id);
     try {
@@ -73,6 +73,7 @@ export function Upsell({
       </h2>
       <ul className="mt-[13px] grid grid-cols-2 gap-x-3 gap-y-6 lg:grid-cols-4">
         {items.map((product) => {
+          if (product.price_from === null) return null;
           const src = imageUrl(product.main_image);
           const added = inCart.has(product.id);
           return (

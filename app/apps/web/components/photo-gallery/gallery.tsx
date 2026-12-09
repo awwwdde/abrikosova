@@ -137,6 +137,7 @@ export function PhotoGallery({
                   fetchPriority={index === 0 ? "high" : undefined}
                   loading={index === 0 ? undefined : "lazy"}
                   sizes="(min-width: 1280px) 576px, (min-width: 1024px) 45vw, 100vw"
+                  quality={90}
                   className="object-cover"
                 />
               ) : (

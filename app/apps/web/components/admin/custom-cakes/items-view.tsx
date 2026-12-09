@@ -255,6 +255,7 @@ function FillingEditor({
             <SingleImageUpload
               prefix="fillings"
               ratio="1/1"
+              hint="PNG, JPEG или WebP до 20 МБ"
               value={field.value || null}
               onChange={(key) => field.onChange(key ?? "")}
             />

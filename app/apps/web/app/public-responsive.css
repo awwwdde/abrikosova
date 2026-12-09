@@ -423,9 +423,6 @@
     height: 300px;
     margin-top: 32px;
   }
-  .about-page [aria-labelledby="bakery-title"] img {
-    object-fit: fill;
-  }
   .about-page [aria-labelledby="bakery-title"] > div:last-child p {
     font-size: 20px;
     line-height: 26px;

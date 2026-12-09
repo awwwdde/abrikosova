@@ -74,7 +74,15 @@ export function Picture({
       style={{ aspectRatio: `var(--picture-ratio, ${ratio})` }}
       className={`relative w-full overflow-hidden bg-photo ${className}`}
     >
-      <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        quality={90}
+        priority={priority}
+        className="object-cover"
+      />
     </div>
   );
 }
@@ -235,8 +243,15 @@ export function SectionHeader({
   );
 }
 
-export function Price({ value, className = "" }: { value: string; className?: string }) {
-  const number = Number.parseFloat(value);
+export function Price({
+  value,
+  className = "",
+}: {
+  value: string | number | null;
+  className?: string;
+}) {
+  if (value === null) return <span className={className}>Цена уточняется</span>;
+  const number = typeof value === "number" ? value : Number.parseFloat(value);
   return (
     <span className={`tnum ${className}`}>
       {number.toLocaleString("ru-RU", { maximumFractionDigits: 0 })}&nbsp;₽

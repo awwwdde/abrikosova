@@ -26,6 +26,10 @@ export default async function ProductOpengraphImage({
   const product = await apiGet<ProductDetail>(`/catalog/products/${slug}`).catch(() => null);
   const main = product?.images.find((image) => image.is_main) ?? product?.images[0];
   const name = product?.name ?? "Кондитерская Елены Абрикосовой";
+  const price =
+    product?.price_from == null
+      ? "Цена уточняется"
+      : `${product.has_variants ? "от " : ""}${formatPrice(product.price_from)}`;
   const [fonts, logo, photo, heading] = await Promise.all([
     ogFonts(),
     logoDataUri(),
@@ -38,11 +42,7 @@ export default async function ProductOpengraphImage({
       logo={logo}
       photo={photo}
       title={heading}
-      subtitle={
-        product
-          ? `${product.has_variants ? "от " : ""}${formatPrice(product.price_from)} · ${product.subcategory.name}`
-          : undefined
-      }
+      subtitle={product ? `${price} · ${product.subcategory.name}` : undefined}
     />,
     { ...size, fonts },
   );

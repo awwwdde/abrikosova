@@ -14,7 +14,7 @@
  * на 834 герой высотой 1000px и заголовок 55px, на телефоне кнопка во всю ширину.
  * Поля героя на этих ширинах — 40 и 32px, как у шапки в тех же кадрах.
  *
- * Фон — новый main.MP4 в трёх размерах: телефон, планшет и полный HD.
+ * Фон — Full HD и вертикальная версия для телефона.
  * Ролик играет по кругу только в видимой вкладке и в пределах экрана;
  * при `prefers-reduced-motion` вместо него — постер из первого кадра.
  */
@@ -27,8 +27,6 @@ import { typograf } from "@/lib/format";
 
 const VIDEO_SRC = "/media/hero/hero-main.mp4";
 const VIDEO_SRC_MOBILE = "/media/hero/hero-main-mobile.mp4";
-const VIDEO_SRC_LIGHT = "/media/hero/hero-main-960.mp4";
-const VIDEO_LIGHT_MEDIA = "(max-width: 1279px)";
 const POSTER_SRC = "/media/hero/poster-main.webp";
 const POSTER_SRC_MOBILE = "/media/hero/poster-main-mobile.webp";
 // Браузер без H.264 остаётся на постере, не скачивая по очереди все MP4.
@@ -140,6 +138,7 @@ export function Hero({ content }: { content: HeroBlock }) {
             fill
             priority
             sizes="(max-width: 1023px) 180vh, 100vw"
+            quality={90}
             className="-z-10 object-cover"
           />
         ) : (
@@ -170,20 +169,13 @@ export function Hero({ content }: { content: HeroBlock }) {
             preload="none"
             aria-hidden="true"
           >
-            {/* Браузер берёт первый подходящий source: узкий экран — лёгкий файл */}
+            {/* На телефоне показываем вертикальный кадр из основного ролика. */}
             {videoReady && !content.video_key ? (
-              <>
-                <source
-                  src={VIDEO_SRC_MOBILE}
-                  media="(max-width: 639px) and (prefers-reduced-motion: no-preference)"
-                  type={VIDEO_TYPE}
-                />
-                <source
-                  src={VIDEO_SRC_LIGHT}
-                  media={`${VIDEO_LIGHT_MEDIA} and (prefers-reduced-motion: no-preference)`}
-                  type={VIDEO_TYPE}
-                />
-              </>
+              <source
+                src={VIDEO_SRC_MOBILE}
+                media="(max-width: 639px) and (prefers-reduced-motion: no-preference)"
+                type={VIDEO_TYPE}
+              />
             ) : null}
             {videoReady ? (
               <source

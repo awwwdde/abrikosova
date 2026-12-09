@@ -147,6 +147,8 @@ class FillingCardOut(BaseModel):
     image_key: str
     dietary: list[DietaryTag]
     dietary_labels: list[str]
+    price_per_kg: Decimal
+    is_available: bool
 
 
 class TastingSetOut(BaseModel):

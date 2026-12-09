@@ -157,7 +157,7 @@ class VariantIn(BaseModel):
 
     id: int | None = None
     label: Annotated[str, Field(min_length=1, max_length=50)]
-    price: Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
+    price: Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)] | None = None
     # Пусто — для сертификатов и услуг: у них веса нет, а «1 г» вводит в заблуждение
     weight_grams: Annotated[int | None, Field(default=None, gt=0, le=100_000)]
     portions_min: Annotated[int | None, Field(default=None, ge=1, le=1000)]
@@ -198,6 +198,7 @@ class VariantAdminOut(VariantIn):
     model_config = ConfigDict(from_attributes=True, extra="ignore")
 
     id: int  # type: ignore[assignment]
+    price: Decimal | None
     # Вариант есть в заказах — удалить нельзя, только выключить
     in_orders: bool = False
 

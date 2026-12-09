@@ -27,7 +27,9 @@ from app.services import database_media
 logger = logging.getLogger(__name__)
 register_heif_opener()
 MAX_UPLOAD_BYTES: Final = 10 * 1024 * 1024
-MAX_DIMENSION: Final = 2000
+MAX_FILLING_UPLOAD_BYTES: Final = 20 * 1024 * 1024
+REFERENCE_MAX_DIMENSION: Final = 2000
+PUBLIC_MAX_DIMENSION: Final = 3840
 MAX_INPUT_PIXELS: Final = 25_000_000
 MAX_INPUT_EDGE: Final = 16_384
 # Декодирование ограничено независимо от числа HTTP-запросов.
@@ -191,7 +193,7 @@ def _check_image(image: Image.Image) -> None:
         raise HTTPException(status_code=413, detail="Изображение слишком большое: максимум 25 Мп")
 
 
-def _convert_to_webp(raw: bytes) -> bytes:
+def _convert_to_webp(raw: bytes, *, public: bool = False) -> bytes:
     """Размеры проверяются по заголовку до выделения памяти под пиксели."""
     with _IMAGE_WORKERS:
         try:
@@ -202,14 +204,30 @@ def _convert_to_webp(raw: bytes) -> bytes:
                 _check_image(image)
                 # thumbnail до RGB-конвертации позволяет JPEG-декодеру уменьшить
                 # снимок заранее; EXIF-поворот после уменьшения сохраняет ориентацию.
-                image.thumbnail((MAX_DIMENSION, MAX_DIMENSION), Image.Resampling.LANCZOS)
+                max_dimension = PUBLIC_MAX_DIMENSION if public else REFERENCE_MAX_DIMENSION
+                image.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
                 oriented = ImageOps.exif_transpose(image)
-                converted = oriented.convert(
-                    "RGBA" if oriented.mode in ("RGBA", "LA", "P") else "RGB"
-                )
+                has_alpha = oriented.mode in ("RGBA", "LA", "P") or "transparency" in oriented.info
+                converted = oriented.convert("RGBA" if has_alpha else "RGB")
                 try:
                     buffer = io.BytesIO()
-                    converted.save(buffer, format="WEBP", quality=WEBP_QUALITY, method=4)
+                    if public:
+                        # The storefront generates compressed sizes from this copy.
+                        icc = (
+                            oriented.info.get("icc_profile")
+                            if oriented.mode in ("RGB", "RGBA", "P")
+                            else None
+                        )
+                        converted.save(
+                            buffer,
+                            format="WEBP",
+                            lossless=True,
+                            exact=True,
+                            method=4,
+                            icc_profile=icc,
+                        )
+                    else:
+                        converted.save(buffer, format="WEBP", quality=WEBP_QUALITY, method=4)
                     return buffer.getvalue()
                 finally:
                     converted.close()
@@ -220,15 +238,16 @@ def _convert_to_webp(raw: bytes) -> bytes:
             raise HTTPException(status_code=400, detail="Файл не является изображением") from exc
 
 
-async def read_upload(file: UploadFile) -> bytes:
+async def read_upload(file: UploadFile, *, max_bytes: int | None = None) -> bytes:
     """Читает файл из запроса и проверяет размер — до конвертации."""
-    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    limit = MAX_UPLOAD_BYTES if max_bytes is None else max_bytes
+    raw = await file.read(limit + 1)
     if not raw:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Пустой файл")
-    if len(raw) > MAX_UPLOAD_BYTES:
+    if len(raw) > limit:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"Файл больше {MAX_UPLOAD_BYTES // (1024 * 1024)} МБ",
+            detail=f"Файл больше {limit // (1024 * 1024)} МБ",
         )
     return raw
 
@@ -245,7 +264,8 @@ async def convert_upload(file: UploadFile) -> bytes:
 
 
 async def store_image(raw: bytes, prefix: str) -> str:
-    webp = await run_in_threadpool(_convert_to_webp, raw)
+    public = prefix.split("/", 1)[0] in PUBLIC_PREFIXES
+    webp = await run_in_threadpool(_convert_to_webp, raw, public=public)
     return await put_webp(webp, prefix)
 
 
@@ -262,7 +282,8 @@ async def put_webp(webp: bytes, prefix: str) -> str:
 
 
 async def upload_image(file: UploadFile, prefix: str) -> str:
-    return await store_image(await read_upload(file), prefix)
+    limit = MAX_FILLING_UPLOAD_BYTES if prefix == "fillings" else MAX_UPLOAD_BYTES
+    return await store_image(await read_upload(file, max_bytes=limit), prefix)
 
 
 async def read_object(key: str) -> bytes | None:

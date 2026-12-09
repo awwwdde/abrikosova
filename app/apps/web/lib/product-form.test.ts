@@ -84,12 +84,18 @@ describe("схема карточки товара", () => {
       variants: "Добавьте хотя бы один вариант",
     });
     expect(errors({ ...valid, variants: [{ ...kilo, is_active: false }] })).toEqual({
-      variants: "Включите хотя бы один вариант — иначе товар нельзя купить",
+      variants: "Включите хотя бы один вариант для показа на сайте",
     });
   });
 });
 
 describe("тело запроса", () => {
+  it("пустая цена допускается и передаётся как null", () => {
+    const values = { ...valid, variants: [{ ...kilo, price: " " }] };
+    expect(errors(values)).toEqual({});
+    expect(toPayload(values, EMPTY_HIDDEN).variants[0]?.price).toBeNull();
+  });
+
   it("наличие и срок", () => {
     const today = toPayload(
       { ...valid, variants: [kilo, { ...kilo, id: 7, label: "3 кг", size_note: "  " }] },

@@ -75,7 +75,10 @@ export function cardMetaParts(
 
 /** Цены вариантов различаются — цена пишется «от 2 400 ₽». */
 export function hasPriceRange(variants: readonly Pick<Variant, "price">[]): boolean {
-  return new Set(variants.map((variant) => Number(variant.price))).size > 1;
+  const prices = variants.flatMap((variant) =>
+    variant.price === null ? [] : [Number(variant.price)],
+  );
+  return new Set(prices).size > 1;
 }
 
 /**

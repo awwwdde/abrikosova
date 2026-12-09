@@ -248,18 +248,20 @@ function ProductForm({ loaded }: { loaded: Loaded }) {
         return {
           id: variant.id ?? -1 - index,
           label: variant.label?.trim() || "—",
-          price: price && !Number.isNaN(price) ? String(price) : "0",
+          price: price !== null && Number.isFinite(price) && price > 0 ? String(price) : null,
           weight_grams: parseNumber(variant.weight_grams ?? "") || null,
           portions_min: parseNumber(variant.portions_min ?? "") || null,
           portions_max: parseNumber(variant.portions_max ?? "") || null,
         };
       });
-    const prices = variants.map((variant) => Number(variant.price));
+    const prices = variants.flatMap((variant) =>
+      variant.price === null ? [] : [Number(variant.price)],
+    );
     return {
       id: product?.id ?? 0,
       name: values.name?.trim() || "Название товара",
       slug: hidden.slug || "preview",
-      price_from: String(prices.length ? Math.min(...prices) : 0),
+      price_from: prices.length ? String(Math.min(...prices)) : null,
       has_variants: variants.length > 1,
       variants,
       is_available: values.availability !== "out",

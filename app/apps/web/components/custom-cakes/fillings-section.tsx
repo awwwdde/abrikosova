@@ -16,7 +16,7 @@
 import Link from "@/components/page-transition";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart-context";
-import { FillingCard } from "@/components/filling-card";
+import { FillingCard, FillingDetailsDialog } from "@/components/filling-card";
 import { RevealGroup } from "@/components/motion";
 import { Button, buttonClass } from "@/components/ui";
 import { ApiError, formatPrice, type CakeFilling, type CustomCakesInfo } from "@/lib/api";
@@ -91,7 +91,7 @@ export function FillingsSection({
   fillings,
   tastingSet,
 }: {
-  /** Все доступные начинки по порядку (`GET /custom-cakes/fillings`) */
+  /** Все начинки по порядку, вместе со статусом наличия. */
   fillings: CakeFilling[];
   tastingSet: TastingSet | null;
 }) {
@@ -101,6 +101,7 @@ export function FillingsSection({
   const rest = fillings.slice(visible);
   const [open, setOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [selected, setSelected] = useState<CakeFilling | null>(null);
   const firstNew = useRef<HTMLLIElement>(null);
   const firstMobileNew = useRef<HTMLLIElement>(null);
 
@@ -120,6 +121,7 @@ export function FillingsSection({
 
   return (
     <>
+      <FillingDetailsDialog filling={selected} onClose={() => setSelected(null)} />
       <RevealGroup
         as="ul"
         data-mobile-fillings-limit={tastingSet && rest.length > 0 ? 6 : 8}
@@ -133,7 +135,11 @@ export function FillingsSection({
             tabIndex={index === 6 ? -1 : undefined}
             className="outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
-            <FillingCard filling={filling} priority={index < 4} />
+            <FillingCard
+              filling={filling}
+              onOpen={() => setSelected(filling)}
+              priority={index < 4}
+            />
           </li>
         ))}
         {tastingSet ? (
@@ -163,7 +169,7 @@ export function FillingsSection({
                     tabIndex={index === 0 ? -1 : undefined}
                     className="outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                   >
-                    <FillingCard filling={filling} />
+                    <FillingCard filling={filling} onOpen={() => setSelected(filling)} />
                   </li>
                 ))}
               </ul>

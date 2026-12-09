@@ -81,9 +81,11 @@ export function BuyBox({
   const variant = pickVariant(product.variants, String(variantId));
   const availability = availabilityText(product);
   const price = unitPrice(variant, product.inscription_price, withInscription);
+  const hasPrice = price !== null;
   const people = formatPeople(variant.portions_min, variant.portions_max);
   const inscriptionPrice = Number(product.inscription_price);
-  const inCart = addedKey !== null && addedKey === lineKey(variant.id, withInscription, text);
+  const inCart =
+    hasPrice && addedKey !== null && addedKey === lineKey(variant.id, withInscription, text);
   // «Медовик целый, 1 кг в корзине»; у пирожного вес в названии не нужен
   const cartLine = `${product.name}${showWeight ? `, ${variant.label}` : ""} в корзине`;
 
@@ -130,6 +132,7 @@ export function BuyBox({
   }
 
   async function add() {
+    if (!hasPrice) return;
     const problem = inscriptionError(withInscription, text);
     setError(problem);
     if (problem) {
@@ -178,7 +181,7 @@ export function BuyBox({
       >
         <div className="min-w-0 flex-1">
           <Price
-            value={String(price)}
+            value={price}
             className="block text-[24px] leading-7 font-bold text-ink tabular-nums"
           />
           {product.variants.length > 1 ? (
@@ -210,9 +213,11 @@ export function BuyBox({
               {[variant.label, people].filter(Boolean).join(" · ")}
             </p>
           )}
-          {quantity > 1 ? <p className="text-xs text-ink-muted">Количество: {quantity}</p> : null}
+          {hasPrice && quantity > 1 ? (
+            <p className="text-xs text-ink-muted">Количество: {quantity}</p>
+          ) : null}
         </div>
-        {button("shrink-0 max-[360px]:px-5")}
+        {hasPrice ? button("shrink-0 max-[360px]:px-5") : null}
       </div>
       {showWeight ? (
         <div className="mt-[37px] max-sm:hidden">
@@ -258,7 +263,7 @@ export function BuyBox({
         </p>
       ) : null}
 
-      {product.allows_inscription ? (
+      {hasPrice && product.allows_inscription ? (
         <div className="mt-[30px]">
           <OptionRow
             type="checkbox"
@@ -323,63 +328,67 @@ export function BuyBox({
         </div>
       ) : null}
 
-      <div
-        className={
-          // Без веса и надписи (пирожное) срок идёт сразу под чертой шапки
-          showWeight || people || product.allows_inscription
-            ? "mt-[32px] border-t border-line pt-[34px]"
-            : "pt-[34px]"
-        }
-      >
-        <p className={`text-base leading-5 font-semibold ${TONE[availability.tone]}`}>
-          {typograf(availability.title)}
-        </p>
-        {availability.detail ? (
-          <p className="mt-[5px] text-sm text-ink-muted">{typograf(availability.detail)}</p>
-        ) : null}
-      </div>
+      {hasPrice ? (
+        <div
+          className={
+            // Без веса и надписи (пирожное) срок идёт сразу под чертой шапки
+            showWeight || people || product.allows_inscription
+              ? "mt-[32px] border-t border-line pt-[34px]"
+              : "pt-[34px]"
+          }
+        >
+          <p className={`text-base leading-5 font-semibold ${TONE[availability.tone]}`}>
+            {typograf(availability.title)}
+          </p>
+          {availability.detail ? (
+            <p className="mt-[5px] text-sm text-ink-muted">{typograf(availability.detail)}</p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div
         ref={priceRow}
         className="mt-[30px] hidden flex-wrap items-center justify-between gap-4 sm:flex"
       >
         <Price
-          value={String(price)}
+          value={price}
           className="text-[32px] leading-none font-bold tracking-price text-ink tabular-nums"
         />
-        <div className="flex items-center gap-4 max-sm:justify-between">
-          <div className="flex h-[52px] w-[116px] items-center justify-between border border-line">
-            <button
-              type="button"
-              aria-label="Меньше"
-              disabled={quantity <= 1 || !availability.orderable}
-              onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-              className="flex h-full w-10 items-center justify-center text-ink disabled:opacity-35"
-            >
-              −
-            </button>
-            <span aria-live="polite" className="tnum text-[15px] text-ink">
-              <span className="sr-only">Количество: </span>
-              {quantity}
-            </span>
-            <button
-              type="button"
-              aria-label="Больше"
-              disabled={quantity >= MAX_QUANTITY || !availability.orderable}
-              onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
-              className="flex h-full w-10 items-center justify-center text-ink disabled:opacity-35"
-            >
-              +
-            </button>
+        {hasPrice ? (
+          <div className="flex items-center gap-4 max-sm:justify-between">
+            <div className="flex h-[52px] w-[116px] items-center justify-between border border-line">
+              <button
+                type="button"
+                aria-label="Меньше"
+                disabled={quantity <= 1 || !availability.orderable}
+                onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                className="flex h-full w-10 items-center justify-center text-ink disabled:opacity-35"
+              >
+                −
+              </button>
+              <span aria-live="polite" className="tnum text-[15px] text-ink">
+                <span className="sr-only">Количество: </span>
+                {quantity}
+              </span>
+              <button
+                type="button"
+                aria-label="Больше"
+                disabled={quantity >= MAX_QUANTITY || !availability.orderable}
+                onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
+                className="flex h-full w-10 items-center justify-center text-ink disabled:opacity-35"
+              >
+                +
+              </button>
+            </div>
+            {button("max-sm:flex-1")}
           </div>
-          {button("max-sm:flex-1")}
-        </div>
+        ) : null}
       </div>
       {/* Ошибка добавления; удачное добавление объявляет плашка ниже */}
       <p aria-live="polite" className="min-h-0 text-right text-[13px] text-accent empty:hidden">
-        {status === "failed" ? "Не удалось добавить, попробуйте ещё раз" : ""}
+        {hasPrice && status === "failed" ? "Не удалось добавить, попробуйте ещё раз" : ""}
       </p>
-      {!availability.orderable && telegramUrl ? (
+      {(!hasPrice || !availability.orderable) && telegramUrl ? (
         <p className="mt-2 text-right text-sm">
           <a
             href={telegramUrl}
@@ -406,7 +415,7 @@ export function BuyBox({
 
       {/* Липкая панель на телефоне: цена ушла за экран, а клавиатура не открыта.
           После добавления — плашка «в корзине» вместо цены */}
-      {(priceHidden || inCart) && !typing && availability.orderable ? (
+      {(priceHidden || inCart) && !typing && hasPrice && availability.orderable ? (
         <FloatingActionBar
           className={`fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t px-4 py-3 sm:hidden ${
             inCart ? "border-ink bg-ink" : "border-line bg-canvas"
@@ -419,7 +428,7 @@ export function BuyBox({
             </>
           ) : (
             <>
-              <Price value={String(price)} className="text-xl font-bold text-ink tabular-nums" />
+              <Price value={price} className="text-xl font-bold text-ink tabular-nums" />
               {button("flex-1")}
             </>
           )}

@@ -188,7 +188,10 @@ class Product(Base, TimestampMixin):
     def price_from(self) -> Decimal | None:
         """Минимальная цена включённых вариантов — «от 2 400 ₽». Нужны
         загруженные `variants`; в запросах то же считает `price_from_column()`."""
-        return min((v.price for v in self.variants if v.is_active), default=None)
+        return min(
+            (v.price for v in self.variants if v.is_active and v.price is not None),
+            default=None,
+        )
 
     @hybrid_property
     def sold_out_today(self) -> bool:
@@ -253,7 +256,7 @@ class ProductVariant(Base):
         ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
     )
     label: Mapped[str] = mapped_column(String(50), nullable=False)
-    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     # Вес и порции — числа, а не текст: «хватит ли на 10 человек» — первый
     # вопрос покупателя, и по порциям работает фильтр каталога
     weight_grams: Mapped[int | None] = mapped_column(Integer)

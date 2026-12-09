@@ -179,8 +179,9 @@ export function Lightbox({
                   src={src}
                   alt={active ? photo.caption : ""}
                   fill
-                  sizes="(min-width: 768px) 664px, 100vw"
-                  className="object-cover"
+                  sizes="min(100vw, calc(80dvh - 121.6px))"
+                  quality={90}
+                  className="object-contain"
                 />
               ) : (
                 <span

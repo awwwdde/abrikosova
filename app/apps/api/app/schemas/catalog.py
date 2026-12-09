@@ -129,7 +129,7 @@ class VariantShort(BaseModel):
 
     id: int
     label: str
-    price: Decimal
+    price: Decimal | None
     weight_grams: int | None
     portions_min: int | None
     portions_max: int | None
@@ -155,7 +155,7 @@ class ProductListItem(BaseModel):
     name: str
     slug: str
     # Минимальная цена активных вариантов — «от 2 400 ₽», если цены разные
-    price_from: Decimal
+    price_from: Decimal | None
     # Больше одного активного варианта
     has_variants: bool
     variants: list[VariantShort]
@@ -260,7 +260,7 @@ class ProductDetail(BaseModel):
     name: str
     slug: str
     subtitle: str | None
-    price_from: Decimal
+    price_from: Decimal | None
     has_variants: bool
     variants: list[VariantOut]
     # Надпись на табличке: можно ли и сколько стоит (цена — из настроек сайта)

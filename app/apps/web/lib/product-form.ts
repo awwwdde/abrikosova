@@ -47,7 +47,7 @@ const optionalText = (max: number) => z.string().max(max, `Не длиннее $
 
 const price = z.string().refine((value) => {
   const number = parseNumber(value);
-  return number !== null && !Number.isNaN(number) && number > 0;
+  return number === null || (Number.isFinite(number) && number > 0);
 }, "Цена: число больше нуля, например 4200");
 
 export const variantSchema = z
@@ -104,7 +104,7 @@ export const productSchema = z
       .refine(
         // Пустой список уже отмечен ошибкой min — второе сообщение не нужно
         (variants) => variants.length === 0 || variants.some((variant) => variant.is_active),
-        "Включите хотя бы один вариант — иначе товар нельзя купить",
+        "Включите хотя бы один вариант для показа на сайте",
       ),
     allows_inscription: z.boolean(),
     description: z.string(),
@@ -267,7 +267,7 @@ export function toVariantPayload(values: VariantFormValues): VariantIn {
   return {
     id: values.id,
     label: values.label.trim(),
-    price: String(parseNumber(values.price)),
+    price: asDecimal(values.price),
     weight_grams: asInt(values.weight_grams),
     portions_min: asInt(values.portions_min),
     portions_max: asInt(values.portions_max),

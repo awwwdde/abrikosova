@@ -34,7 +34,8 @@ export function unitPrice(
   variant: Pick<Variant, "price">,
   inscriptionPrice: string | number,
   withInscription: boolean,
-): number {
+): number | null {
+  if (variant.price === null) return null;
   return Number(variant.price) + (withInscription ? Number(inscriptionPrice) : 0);
 }
 

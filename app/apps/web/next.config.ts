@@ -62,7 +62,7 @@ const nextConfig: NextConfig = {
   // трассировка standalone их не видит и на проде OG-картинки падали бы
   outputFileTracingIncludes: { "/**": ["./assets/og-fonts/**"] },
   // AVIF уменьшает вес фотографий; браузеры без его поддержки получают WebP.
-  images: { remotePatterns, formats: ["image/avif", "image/webp"] },
+  images: { remotePatterns, formats: ["image/avif", "image/webp"], qualities: [75, 90] },
   async rewrites() {
     if (!mediaInternalUrl) return [];
     return [{ source: "/media/:path*", destination: `${mediaInternalUrl}/:path*` }];

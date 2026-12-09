@@ -204,7 +204,7 @@ export interface paths {
         };
         /**
          * List Fillings
-         * @description Все начинки — для «Показать все начинки» и select в окне заявки.
+         * @description В заявке доступны начинки в наличии, витрина запрашивает также остальные.
          */
         get: operations["list_fillings_api_v1_custom_cakes_fillings_get"];
         put?: never;
@@ -3385,6 +3385,10 @@ export interface components {
             dietary: components["schemas"]["DietaryTag"][];
             /** Dietary Labels */
             dietary_labels: string[];
+            /** Price Per Kg */
+            price_per_kg: string;
+            /** Is Available */
+            is_available: boolean;
         };
         /** FillingIn */
         FillingIn: {
@@ -4713,7 +4717,7 @@ export interface components {
             /** Subtitle */
             subtitle: string | null;
             /** Price From */
-            price_from: string;
+            price_from: string | null;
             /** Has Variants */
             has_variants: boolean;
             /** Variants */
@@ -4929,7 +4933,7 @@ export interface components {
             /** Slug */
             slug: string;
             /** Price From */
-            price_from: string;
+            price_from: string | null;
             /** Has Variants */
             has_variants: boolean;
             /** Variants */
@@ -5498,7 +5502,7 @@ export interface components {
             /** Label */
             label: string;
             /** Price */
-            price: string;
+            price: string | null;
             /** Weight Grams */
             weight_grams?: number | null;
             /** Portions Min */
@@ -5529,7 +5533,7 @@ export interface components {
             /** Label */
             label: string;
             /** Price */
-            price: number | string;
+            price?: number | string | null;
             /** Weight Grams */
             weight_grams?: number | null;
             /** Portions Min */
@@ -5554,7 +5558,7 @@ export interface components {
             /** Label */
             label: string;
             /** Price */
-            price: string;
+            price: string | null;
             /** Weight Grams */
             weight_grams: number | null;
             /** Portions Min */
@@ -5576,7 +5580,7 @@ export interface components {
             /** Label */
             label: string;
             /** Price */
-            price: string;
+            price: string | null;
             /** Weight Grams */
             weight_grams: number | null;
             /** Portions Min */
@@ -5863,7 +5867,9 @@ export interface operations {
     };
     list_fillings_api_v1_custom_cakes_fillings_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_unavailable?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5877,6 +5883,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FillingCardOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -296,6 +296,32 @@ async def test_admin_syncs_variants(client, catalog, admin_headers) -> None:
     assert [v["label"] for v in response.json()["variants"]] == ["180 г"]
 
 
+async def test_published_variant_without_price_cannot_be_purchased(
+    client, catalog, admin_headers, now
+) -> None:
+    product_id = catalog.products["gf-cookie"]
+    variant_id = catalog.variants["gf-cookie"]
+    await _add(client, variant_id)
+
+    payload = await _admin_product(client, admin_headers, product_id)
+    [variant] = payload["variants"]
+    del variant["price"]
+    response = await client.put(
+        f"/api/v1/admin/products/{product_id}", json=payload, headers=admin_headers
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["price_from"] is None
+
+    detail = await client.get(f"/api/v1/catalog/products/{payload['slug']}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["price_from"] is None
+    assert detail.json()["variants"][0]["price"] is None
+
+    cart = await client.get(CART)
+    assert cart.json()["items"] == []
+    assert (await client.post(f"{CART}/items", json={"variant_id": variant_id})).status_code == 404
+
+
 async def test_variant_in_orders_can_only_be_disabled(client, catalog, admin_headers, now) -> None:
     await _add(client, catalog.variants["gf-cookie"])
     response = await client.post("/api/v1/orders", json=ORDER)

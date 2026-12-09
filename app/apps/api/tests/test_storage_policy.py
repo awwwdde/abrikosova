@@ -3,21 +3,25 @@
 import io
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
 
 from app.services import storage
 
 
 async def test_public_photo_and_range(client):
     image = io.BytesIO()
-    Image.new("RGB", (48, 48), "red").save(image, format="JPEG")
+    source = Image.linear_gradient("L").resize((2240, 64)).convert("RGB")
+    source.save(image, format="PNG")
     key = await storage.store_image(image.getvalue(), "pages")
     response = await client.get("/media/" + key)
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/webp"
     assert "immutable" in response.headers["cache-control"]
     assert response.headers["x-content-type-options"] == "nosniff"
-    assert Image.open(io.BytesIO(response.content)).format == "WEBP"
+    with Image.open(io.BytesIO(response.content)) as saved:
+        assert saved.format == "WEBP"
+        assert saved.size == source.size
+        assert ImageChops.difference(saved, source).getbbox() is None
     partial = await client.get("/media/" + key, headers={"Range": "bytes=0-7"})
     assert partial.status_code == 206
     assert partial.content == response.content[:8]
@@ -25,6 +29,28 @@ async def test_public_photo_and_range(client):
     head = await client.head("/media/" + key)
     assert head.status_code == 200
     assert head.content == b""
+
+
+async def test_large_filling_png_keeps_pixels_and_alpha(client, admin_headers):
+    source = Image.new("RGBA", (2000, 1800), (93, 150, 40, 128))
+    source.putpixel((1024, 1024), (255, 0, 50, 255))
+    source.putpixel((1024, 1025), (40, 50, 255, 0))
+    raw = io.BytesIO()
+    source.save(raw, format="PNG", compress_level=0)
+    assert 10 * 1024 * 1024 < len(raw.getbuffer()) < 20 * 1024 * 1024
+
+    upload = await client.post(
+        "/api/v1/admin/uploads?prefix=fillings",
+        headers=admin_headers,
+        files={"file": ("filling.png", raw.getvalue(), "image/png")},
+    )
+    assert upload.status_code == 201, upload.text
+    response = await client.get("/media/" + upload.json()["storage_key"])
+    assert response.status_code == 200
+    with Image.open(io.BytesIO(response.content)) as saved:
+        assert saved.size == source.size
+        assert saved.mode == "RGBA"
+        assert saved.tobytes() == source.tobytes()
 
 
 @pytest.mark.parametrize("prefix", ["references", "backups", "references-public", "unknown"])

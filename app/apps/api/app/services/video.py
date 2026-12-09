@@ -102,9 +102,10 @@ async def upload_video(file: UploadFile) -> dict[str, str]:
             "-map_chapters",
             "-1",
             "-vf",
-            "scale=w='min(1920,iw)':h='min(1080,ih)':"
+            "scale=w='min(iw,if(gte(iw,ih),2560,1440))':"
+            "h='min(ih,if(gte(iw,ih),1440,2560))':"
             "force_original_aspect_ratio=decrease:force_divisible_by=2",
-            "-r",
+            "-fpsmax",
             "30",
             "-c:v",
             "libx264",
@@ -113,7 +114,11 @@ async def upload_video(file: UploadFile) -> dict[str, str]:
             "-preset",
             "veryfast",
             "-crf",
-            "24",
+            "18",
+            "-maxrate",
+            "8M",
+            "-bufsize",
+            "16M",
             "-pix_fmt",
             "yuv420p",
             "-movflags",
@@ -133,7 +138,7 @@ async def upload_video(file: UploadFile) -> dict[str, str]:
             "-c:v",
             "libwebp",
             "-quality",
-            "82",
+            "92",
             str(poster),
         )
         key = f"hero/{uuid.uuid4().hex}.mp4"

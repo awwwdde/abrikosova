@@ -124,8 +124,8 @@ async def reload(session: AsyncSession, cart: Cart) -> Cart:
     return reloaded
 
 
-def _is_sellable(variant: ProductVariant) -> bool:
-    return variant.is_active and variant.product.is_active
+def is_sellable(variant: ProductVariant) -> bool:
+    return variant.is_active and variant.product.is_active and variant.price is not None
 
 
 def build_cart_view(cart: Cart, settings: BakerySettings) -> CartOut:
@@ -133,8 +133,8 @@ def build_cart_view(cart: Cart, settings: BakerySettings) -> CartOut:
 
     Цена никогда не берётся с клиента — только из варианта и настроек на момент
     запроса. Цена надписи — тоже текущая (решение по ревью 005a): иначе корзина,
-    собранная до смены цены, оформилась бы по старой. Выключенный вариант или
-    скрытый товар из корзины просто не показываются.
+    собранная до смены цены, оформилась бы по старой. Выключенный вариант,
+    скрытый товар или вариант без цены не показываются в корзине.
     """
     inscription_price = Decimal(settings.inscription_price).quantize(Decimal("0.01"))
     items: list[CartItemOut] = []
@@ -143,12 +143,14 @@ def build_cart_view(cart: Cart, settings: BakerySettings) -> CartOut:
 
     for item in sorted(cart.items, key=lambda i: i.id):
         variant = item.variant
-        if not _is_sellable(variant):
+        if not is_sellable(variant):
             continue
+        price = variant.price
+        assert price is not None
         product = variant.product
 
         line_inscription = inscription_price if item.inscription_text is not None else None
-        unit_price = variant.price + (line_inscription or Decimal("0"))
+        unit_price = price + (line_inscription or Decimal("0"))
         line_total = unit_price * item.quantity
         total_price += line_total
         total_items += item.quantity
@@ -169,7 +171,7 @@ def build_cart_view(cart: Cart, settings: BakerySettings) -> CartOut:
                 has_variants=len(active_variants) > 1,
                 is_cake=product.category.slug == CAKES_CATEGORY_SLUG,
                 allows_inscription=product.allows_inscription,
-                price=variant.price,
+                price=price,
                 inscription_text=item.inscription_text,
                 inscription_price=line_inscription,
                 quantity=item.quantity,
@@ -239,6 +241,7 @@ async def load_sellable_variant(session: AsyncSession, variant_id: int) -> Produ
         .where(
             ProductVariant.id == variant_id,
             ProductVariant.is_active.is_(True),
+            ProductVariant.price.is_not(None),
             Product.is_active.is_(True),
         )
         .options(selectinload(ProductVariant.product))
