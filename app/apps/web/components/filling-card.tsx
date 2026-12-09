@@ -158,8 +158,8 @@ export function FillingDetailsDialog({
             className={`max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain ${photo ? "md:grid md:grid-cols-2" : ""}`}
           >
             {photo ? (
-              <div className="relative aspect-square max-h-[45dvh] self-start bg-photo md:max-h-none">
-                <Image src={photo} alt={filling.name} fill unoptimized className="object-contain" />
+              <div className="relative aspect-[4/3] self-start overflow-hidden bg-photo">
+                <Image src={photo} alt={filling.name} fill unoptimized className="object-cover" />
               </div>
             ) : null}
             <div className="min-w-0 px-6 pt-14 pb-7 sm:px-8 sm:pb-9">

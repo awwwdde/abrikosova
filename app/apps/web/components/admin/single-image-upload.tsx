@@ -16,6 +16,7 @@ import { ApiError, imageUrl } from "@/lib/api";
 import { isSmallPhoto } from "@/lib/product-form";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
+const PREVIEW_HEIGHT = { "4/5": 120, "1/1": 96, "4/3": 72 } as const;
 
 export function SingleImageUpload({
   prefix,
@@ -33,7 +34,7 @@ export function SingleImageUpload({
   hint?: string;
   /** Можно убрать фото (второй кадр работы) */
   optional?: boolean;
-  ratio?: "4/5" | "1/1";
+  ratio?: keyof typeof PREVIEW_HEIGHT;
 }) {
   const { upload } = useAdminAuth();
   const inputId = useId();
@@ -82,16 +83,15 @@ export function SingleImageUpload({
       <span className="text-[13.5px] font-bold">{label}</span>
       <div className="flex items-start gap-3">
         <span
-          className={`flex w-24 shrink-0 items-center justify-center overflow-hidden rounded-admin-control bg-admin-photo text-admin-faint ${
-            ratio === "1/1" ? "aspect-square" : "aspect-[4/5]"
-          }`}
+          style={{ aspectRatio: ratio }}
+          className="flex w-24 shrink-0 items-center justify-center overflow-hidden rounded-admin-control bg-admin-photo text-admin-faint"
         >
           {src ? (
             <Image
               src={src}
               alt=""
               width={96}
-              height={120}
+              height={PREVIEW_HEIGHT[ratio]}
               sizes="96px"
               className="h-full w-full object-cover"
             />

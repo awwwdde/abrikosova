@@ -254,8 +254,8 @@ function FillingEditor({
           <div>
             <SingleImageUpload
               prefix="fillings"
-              ratio="1/1"
-              hint="PNG, JPEG или WebP до 20 МБ"
+              ratio="4/3"
+              hint="Рекомендуем 4:3, например 1600 × 1200 px. PNG, JPEG или WebP до 20 МБ"
               value={field.value || null}
               onChange={(key) => field.onChange(key ?? "")}
             />
